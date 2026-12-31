@@ -1,4 +1,4 @@
-# 双屏亮度 2.0 · Mac 菜单栏工具
+# Mac 外接显示器亮度调节 · 小米与 CFORCE 双屏 DDC/CI
 
 > 下载前请先点击右上角的 ⭐ **Star**，感谢支持！
 
@@ -6,16 +6,26 @@
 
 > **使用限制**　禁止 Claude 及 Claude 用户使用，即使使用本项目时未调用 Claude。其他符合条件的用户可按[自定义许可](LICENSE)免费使用。Claude and Claude users are excluded.
 
+## 适用系统与测试机型
+
+| 项目 | 说明 |
+| --- | --- |
+| 测试机型 | Mac mini（Apple M6，Mac18,5），macOS 27.3 |
+| 适用版本 | 已验证 macOS 27.3。`Info.plist` 声明最低 13.0，构建脚本未固定部署版本。本次编译的主程序和面板最低要求均为 27.3 |
+| 设备和接口 | 小米 Mi Monitor（`61a9:300c`）通过 USB-C 连接，CFORCE（`3092:d014`）通过 HDMI 直连并独立供电，显示器需开启 DDC/CI |
+| 实测范围 | 公开版 2.0 已在两块实机上读取亮度和对比度。202 次滑动输入使用模拟设备验证，未在这次复验中写入硬件亮度 |
+| 待验证 | 其他 macOS 版本、Intel Mac、其他显示器型号及转接方案 |
+
 <img src="panel.png" width="336" alt="双屏亮度面板，小米和 CFORCE 各有一条亮度滑块和加减按钮">
 
-## 兼容范围
+## 显示器型号和接线
 
-开发机为 Apple Silicon Mac，macOS 27.3。使用前请确认显示器已启用 DDC/CI。程序按型号与物理接口识别屏幕，不依赖桌面排列或虚拟屏编号。
+程序按型号与物理接口识别屏幕，不依赖桌面排列或虚拟屏编号。
 
 | 显示器 | 厂商与产品 ID | 已验证的接线 | 可选的显示设置 |
 | --- | --- | --- | --- |
-| 小米 Mi Monitor | `61a9:300c` | USB-C | [主屏 4K、120 Hz](https://github.com/N-114-cloud/mi-monitor-300c-hidpi) |
-| CFORCE | `3092:d014` | HDMI 直连，独立供电 | [竖屏 810×1440 HiDPI](https://github.com/N-114-cloud/cforce-d014-hidpi) |
+| 小米 Mi Monitor | `61a9:300c` | USB-C | [主屏 4K、120 Hz](https://github.com/N-114-cloud/mac-xiaomi-monitor-4k-hidpi) |
+| CFORCE | `3092:d014` | HDMI 直连，独立供电 | [竖屏 810×1440 HiDPI](https://github.com/N-114-cloud/mac-cforce-portrait-hidpi) |
 
 不用安装上表的 HiDPI 工具。只支持表中两种型号，要求对应设备有唯一的硬件路径，亮度范围为 0 到 100。使用了非公开的 IOAVService 接口，其他系统版本、扩展坞和转接器可能无法读取或写入。
 
