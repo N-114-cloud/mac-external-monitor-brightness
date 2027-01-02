@@ -5,6 +5,10 @@ cd -- "${0:A:h}"
 mkdir -p build
 clang -O2 -fobjc-arc -Wall -Werror -ISources Sources/Live.m Tests/LiveTest.m -framework Foundation -o build/live-test
 build/live-test
+clang -O2 -fobjc-arc -Wall -Werror -ISources Sources/Reading.m Tests/ReadingTest.m -framework Foundation -o build/reading-test
+build/reading-test
+clang -O2 -fobjc-arc -Wall -Werror -ISources Sources/{Controls,Reading,Live}.m Tests/PanelTest.m -framework AppKit -o build/panel-test
+build/panel-test
 case "${1:-}" in
   '') ;;
   --read)
