@@ -10,3 +10,5 @@ FOUNDATION_EXPORT BOOL DBSet(DBMonitor m, DBLevel before, int target, DBLevel *o
 typedef struct { DBLevel level; uint64_t portID; } DBReading;
 FOUNDATION_EXPORT BOOL DBGet(DBMonitor m, DBReading *reading);
 FOUNDATION_EXPORT BOOL DBPreview(DBMonitor m, uint64_t portID, int target);
+typedef NS_ENUM(NSInteger, DBState) { DBValid, DBAbsent, DBUnavailable, DBNoResponse, DBInvalidRange };
+FOUNDATION_EXPORT DBState DBInspect(DBMonitor m, DBReading *reading);

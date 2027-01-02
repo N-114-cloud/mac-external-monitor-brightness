@@ -29,7 +29,8 @@ static NSString *connector(io_service_t e,BOOL av){
     }
     return nil;
 }
-static io_service_t portFor(DBMonitor m){
+static io_service_t portFor(DBMonitor m, DBState *state){
+    if(state)*state=DBUnavailable;
     int vendor=m==Xiaomi?0x61a9:0x3092, model=m==Xiaomi?0x300c:0xd014;
     if (m!=Xiaomi && m!=CForce) return 0;
     io_iterator_t it=0;
@@ -44,6 +45,7 @@ static io_service_t portFor(DBMonitor m){
     }
     BOOL valid=IOIteratorIsValid(it);
     IOObjectRelease(it);
+    if(valid && count==0 && state)*state=DBAbsent;
     if (!valid || count!=1 || !wanted.length)return 0;
     if(IOServiceGetMatchingServices(kIOMainPortDefault,IOServiceMatching("DCPAVServiceProxy"),&it))return 0;
     io_service_t hit=0; count=0;
@@ -61,7 +63,7 @@ static io_service_t portFor(DBMonitor m){
 static CFTypeRef openDevice(DBMonitor m) CF_RETURNS_RETAINED;
 static CFTypeRef openDevice(DBMonitor m){
     if(!ready()) return NULL;
-    io_service_t port=portFor(m);
+    io_service_t port=portFor(m,NULL);
     if(!port) return NULL;
     CFTypeRef dev=createAV(kCFAllocatorDefault,port);
     IOObjectRelease(port);
@@ -78,7 +80,7 @@ static BOOL query(CFTypeRef dev,uint8_t code,DBLevel *out){
         if(k)usleep(65000);
         uint8_t a[11]={0};
         if(writeI2C(dev,0x37,0x51,q,sizeof q)!=0)continue;
-        usleep(50000);
+        usleep(50000+35000*k);
         if(readI2C(dev,0x37,0,a,sizeof a)!=0)continue;
 #ifdef DB_DIAGNOSTIC
         for(int i=0;i<11;i++)fprintf(stderr,"%02x ",a[i]); fprintf(stderr,"\n");
@@ -107,10 +109,10 @@ static BOOL writeValue(CFTypeRef dev, int target) {
     q[5]=check(0x6e^0x51,q,5);
     return writeI2C(dev,0x37,0x51,q,sizeof q)==0;
 }
-static CFTypeRef boundDevice(DBMonitor m,uint64_t *identity) CF_RETURNS_RETAINED;
-static CFTypeRef boundDevice(DBMonitor m,uint64_t *identity){
+static CFTypeRef boundDevice(DBMonitor m,uint64_t *identity,DBState *state) CF_RETURNS_RETAINED;
+static CFTypeRef boundDevice(DBMonitor m,uint64_t *identity,DBState *state){
     if(!ready())return NULL;
-    io_service_t port=portFor(m);
+    io_service_t port=portFor(m,state);
     if(!port)return NULL;
     uint64_t idNow=0;
     CFTypeRef d=NULL;
@@ -122,18 +124,24 @@ static CFTypeRef boundDevice(DBMonitor m,uint64_t *identity){
     IOObjectRelease(port);
     return d;
 }
-BOOL DBGet(DBMonitor m, DBReading *reading) {
+DBState DBInspect(DBMonitor m, DBReading *reading) {
     DBReading r={0};
-    CFTypeRef dev=boundDevice(m,&r.portID);
-    if(!dev)return NO;
-    BOOL ok=query(dev,0x10,&r.level) && r.level.maximum==100;
+    DBState state=DBUnavailable;
+    CFTypeRef dev=boundDevice(m,&r.portID,&state);
+    if(!dev)return state;
+    BOOL ok=query(dev,0x10,&r.level);
     CFRelease(dev);
-    if(ok)*reading=r;
-    return ok;
+    if(!ok)return DBNoResponse;
+    if(r.level.maximum!=100)return DBInvalidRange;
+    *reading=r;
+    return DBValid;
+}
+BOOL DBGet(DBMonitor m, DBReading *reading) {
+    return DBInspect(m,reading)==DBValid;
 }
 BOOL DBPreview(DBMonitor m, uint64_t portID, int target) {
     if(!portID || target<0 || target>100)return NO;
-    CFTypeRef dev=boundDevice(m,&portID);
+    CFTypeRef dev=boundDevice(m,&portID,NULL);
     if(!dev)return NO;
     BOOL ok=writeValue(dev,target);
     CFRelease(dev);
